@@ -20,6 +20,9 @@ Buka `config.js` dan isi `key` dengan kode yang sama dengan `KODE_RAHASIA` di Ap
     };
 
 Isi hanya di antara tanda kutip. Jangan menghapus tanda kutip, koma, atau kurung kurawal.
+Nilai di `config.js` dipakai lebih dulu daripada isian di HP. Setiap kali Apps Script di-deploy sebagai
+**New deployment**, alamatnya berubah dan `config.js` harus diperbarui. Lebih aman memakai
+Manage deployments > pensil > New version agar alamat tetap sama.
 Kesalahan penulisan di `config.js` tidak merusak aplikasi, tetapi sinkron ke Drive tidak aktif
 dan muncul pesan di layar.
 
