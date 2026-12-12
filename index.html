@@ -329,10 +329,19 @@ function sc(){var o={};try{o=JSON.parse(localStorage.getItem("inout_sync")||"{}"
 function syncOn(){var c=sc();return /^(https:\/\/|http:\/\/localhost)/.test(c.url)&&c.key!==""}
 function byId(id){for(var i=0;i<S.list.length;i++)if(S.list[i].id==id)return S.list[i];return null}
 function rowObj(r){var h=cols(),v=vals(r,true),o={};h.forEach(function(n,i){o[n]=v[i]});return o}
+var JSONP_MS=9000,noJsonp=false;
+function jsonp(url,params,ms){if(noJsonp)return Promise.reject(new Error("nojsonp"));return new Promise(function(res,rej){var n="cb"+Date.now().toString(36)+Math.floor(Math.random()*1e6),s=document.createElement("script"),done=false,to=setTimeout(function(){fin();noJsonp=true;rej(new Error("timeout"))},ms||JSONP_MS);
+function fin(){done=true;clearTimeout(to);try{delete window[n]}catch(e){window[n]=undefined}if(s.parentNode)s.parentNode.removeChild(s)}
+window[n]=function(o){if(done)return;fin();res(o)};s.onerror=function(){if(done)return;fin();rej(new Error("gagal"))};
+s.src=url+(url.indexOf("?")>-1?"&":"?")+params+"&callback="+n;document.head.appendChild(s)})}
+function confirmSent(r,c,n){return jsonp(c.url,"has="+encodeURIComponent(r.id)+"&key="+encodeURIComponent(c.key)).then(function(j){
+if(j&&j.ok===false){r.sync={st:"err",err:j.error||"ditolak",t:Date.now()};return}
+if(j&&j.ok&&j.ada){r.sync={st:"ok",t:Date.now()};return}
+if(n>0)return new Promise(function(z){setTimeout(z,2000)}).then(function(){return confirmSent(r,c,n-1)})}).catch(function(){})}
 function sendOne(r){var c=sc(),b=JSON.stringify({key:c.key,data:rowObj(r)}),hd={"Content-Type":"text/plain;charset=utf-8"};
 return fetch(c.url,{method:"POST",headers:hd,body:b,redirect:"follow"}).then(function(x){return x.json()}).then(function(j){r.sync=j&&j.ok?{st:"ok",t:Date.now()}:{st:"err",err:(j&&j.error)||"ditolak",t:Date.now()}}).catch(function(){
 if(navigator.onLine===false){r.sync={st:"pending",err:"offline"};return}
-return fetch(c.url,{method:"POST",mode:"no-cors",headers:hd,body:b}).then(function(){r.sync={st:"sent",t:Date.now()}}).catch(function(){r.sync={st:"pending",err:"gagal terhubung"}})})}
+return fetch(c.url,{method:"POST",mode:"no-cors",headers:hd,body:b}).then(function(){r.sync={st:"sent",t:Date.now()};return confirmSent(r,c,2)}).catch(function(){r.sync={st:"pending",err:"gagal terhubung"}})})}
 var busy=false;
 function syncAll(manual){if(busy||!syncOn()||navigator.onLine===false)return;
 var q=S.list.filter(function(r){return r.done&&(!r.sync||r.sync.st=="pending"||(manual&&(r.sync.st=="err"||r.sync.st=="sent")))});
@@ -350,10 +359,11 @@ function syncCard(){var c=sc();return '<section class="card"><h3 class="sec">Sin
 function saveSync(){try{localStorage.setItem("inout_sync",JSON.stringify({url:document.getElementById("sy_url").value.trim(),key:document.getElementById("sy_key").value.trim()}))}catch(e){}syncUi();msg(syncOn()?"Pengaturan disimpan.":"Alamat atau kode belum benar.");syncAll()}
 function msg(t){var m=document.getElementById("syncmsg");if(m)m.textContent=t}
 function msgH(h){var m=document.getElementById("syncmsg");if(m)m.innerHTML=h}
-function testSync(){saveSync();var c=sc();if(!syncOn())return;msg("Menguji koneksi…");
-var u=c.url+(c.url.indexOf("?")>-1?"&":"?")+"ping=1&key="+encodeURIComponent(c.key);
-fetch(u).then(function(x){return x.json()}).then(function(j){msg(j&&j.ok?"Tersambung. Ada "+j.baris+" baris data di Drive.":"Terhubung, tetapi kode rahasia salah.")}).catch(function(){
-fetch(u,{mode:"no-cors"}).then(function(){msgH('Server Google terjangkau, tetapi jawabannya tidak bisa dibaca. Penyebab umum: akses Web app belum <b>Anyone</b>, belum diizinkan (Authorize), atau belum di-<b>Deploy</b> ulang setelah kode diubah. <a href="'+esc(u)+'" target="_blank" rel="noopener">Buka tautan uji ini di tab baru</a>. Hasil yang benar: <code>{"ok":true,"baris":0}</code>.')}).catch(function(){msg("Tidak ada koneksi internet, atau alamat salah.")})})}
+function testSync(){saveSync();var c=sc();if(!syncOn())return;noJsonp=false;msg("Menguji koneksi…");
+var p="ping=1&key="+encodeURIComponent(c.key),u=c.url+(c.url.indexOf("?")>-1?"&":"?")+p,show=function(j){msg(j&&j.ok?"Tersambung. Ada "+j.baris+" baris data di Drive.":"Terhubung, tetapi kode rahasia salah.")};
+fetch(u).then(function(x){return x.json()}).then(show).catch(function(){
+jsonp(c.url,p).then(show).catch(function(){
+fetch(u,{mode:"no-cors"}).then(function(){msgH('Server Google terjangkau, tetapi jawabannya tidak bisa dibaca. Penyebab umum: akses Web app belum <b>Anyone</b>, belum diizinkan (Authorize), atau belum di-<b>Deploy</b> ulang setelah kode diubah. <a href="'+esc(u)+'" target="_blank" rel="noopener">Buka tautan uji ini di tab baru</a>. Hasil yang benar: <code>{"ok":true,"baris":0}</code>.')}).catch(function(){msg("Tidak ada koneksi internet, atau alamat salah.")})})})}
 function reopen(){var r=cur();r.done=false;save();view("form")}
 window.addEventListener("online",function(){syncAll()});setInterval(function(){syncAll()},60000);setTimeout(function(){syncAll()},1500);
 
