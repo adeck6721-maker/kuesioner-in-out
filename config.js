@@ -6,5 +6,5 @@
    Jangan menghapus tanda kutip, koma, atau kurung kurawal. */
 window.SYNC_CONFIG = {
   url: "https://script.google.com/macros/s/AKfycbwyfRLXjQkuNi2mddGqBiemPl1sJeB-rE-U_Kk0xkoCYSbs1gVjORVxvYeNBq3SaZAOew/exec",
-  key: ""
+  key: "KUL"
 };
