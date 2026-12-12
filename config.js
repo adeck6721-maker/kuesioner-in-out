@@ -5,6 +5,6 @@
    - key : kode rahasia, HARUS sama dengan KODE_RAHASIA di Apps Script.
    Nilai di berkas ini dipakai lebih dulu daripada isian di HP. */
 window.SYNC_CONFIG = {
-  url: "TEMPEL_ALAMAT_DEPLOYMENT_AKTIF_DI_SINI",
+  url: "https://script.google.com/macros/s/AKfycbxgJdI9nz1KW2JBsZO1nuzzr19vCW7t4VcAInBlXwXFRwOqakxcdi5to0G0ZVHYFZMb/exec",
   key: "KUL"
 };
