@@ -317,7 +317,7 @@ h='<section class="card"><span class="stage">Selesai</span><h1>Terima kasih atas
 app.innerHTML=h;upd();offUi()}
 
 /* ===== SINKRON KE DRIVE KOORDINATOR (Google Apps Script -> Google Sheet) ===== */
-var SYNC={url:"",https://script.google.com/macros/s/AKfycbx-oGtz1ysZuvHAkOAvek0SwdvPxZuPbHvrkcmmcwiFEyBe26lGg1LiwoSTOlTH1QFmsA/exec:""}; /* boleh diisi di sini; atau isi lewat kartu "Sinkron ke Drive" di beranda */
+var SYNC={url:"",https://script.google.com/macros/s/AKfycbwyfRLXjQkuNi2mddGqBiemPl1sJeB-rE-U_Kk0xkoCYSbs1gVjORVxvYeNBq3SaZAOew/exec:""}; /* boleh diisi di sini; atau isi lewat kartu "Sinkron ke Drive" di beranda */
 function sc(){var o={};try{o=JSON.parse(localStorage.getItem("inout_sync")||"{}")}catch(e){}return{url:String(o.url||SYNC.url||"").trim(),key:String(o.key||SYNC.key||"").trim()}}
 function syncOn(){var c=sc();return /^(https:\/\/|http:\/\/localhost)/.test(c.url)&&c.key!==""}
 function byId(id){for(var i=0;i<S.list.length;i++)if(S.list[i].id==id)return S.list[i];return null}
