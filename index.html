@@ -130,6 +130,7 @@ input[type=number]{width:100%;margin-top:5px;font:inherit;font-size:16px;padding
 .sh{margin:20px 6px 8px;color:var(--navy);font-size:1.02rem;font-weight:800;border-bottom:2px solid var(--gold);padding-bottom:4px}
 .sub2{margin:10px 0 4px;font-weight:700;font-size:.85rem;color:var(--navy)}
 .ok{background:rgba(46,139,87,.14);border-left:4px solid #2e8b57;border-radius:12px;padding:8px 12px;font-size:.85rem}
+.bds{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 </style>
 </head>
 <body>
@@ -249,7 +250,7 @@ upd()}
 function setV(i,v){A(i).v=v;save();upd()}
 function setX(i,f,v){A(i)[f]=v;save()}
 function jump(){var r=cur();for(var i=0;i<NQ;i++)if(isReq(i,r)&&!ans(i,r)){document.getElementById("q"+i).scrollIntoView({behavior:"smooth",block:"start"});return}}
-function finish(){var r=cur();r.done=true;save();view("done")}
+function finish(){var r=cur();r.done=true;r.sync={st:"pending"};save();view("done");syncAll()}
 function upd(){var r=cur(),p=document.getElementById("nx");if(S.view!="form"||!r)return;var g=prog(r);pg.style.width=(g.t?g.d/g.t*100:0)+"%";sub.textContent=g.d+" dari "+g.t+" wajib terjawab";
 var c=document.getElementById("cnt2");if(c)c.textContent=g.d<g.t?(g.t-g.d)+" pertanyaan wajib belum dijawab.":"Semua pertanyaan wajib sudah dijawab.";if(p)p.disabled=g.d<g.t;
 [].forEach.call(document.querySelectorAll(".jmp"),function(j){j.hidden=!(g.d>0&&g.d<g.t)})}
@@ -261,13 +262,12 @@ try{var o=JSON.parse(rd.result),d=o&&o.data?o.data:o;if(!Array.isArray(d))throw 
 d.forEach(function(x){if(!x||typeof x!="object"||typeof x.a!="object"||!x.a)throw 0;var r={id:String(x.id||"r"+Math.random().toString(36).slice(2,8)).replace(/[^A-Za-z0-9_\-]/g,""),info:{enum:String((x.info||{}).enum||""),tgl:String((x.info||{}).tgl||today()),jenis:(x.info||{}).jenis=="BEFORE"||(x.info||{}).jenis=="AFTER"?x.info.jenis:""},setuju:x.setuju=="Ya"||x.setuju=="Tidak"?x.setuju:"",done:!!x.done,a:{}};
 Object.keys(x.a).forEach(function(k){var i=+k;if(!(i>=0&&i<NQ))return;var y=x.a[k]||{},q=Q[i],e={};if(q[1]=="c"){var n=Math.round(+y.v);if(n>=1&&n<=OPT[q[4]][0].length)e.v=n}else if(y.v!=null)e.v=String(y.v);["w","x1","x2","x3"].forEach(function(f){if(y[f]!=null)e[f]=String(y[f])});r.a[i]=e});L2.push(r)})}catch(e){alert("File tidak dapat dibuka. Pastikan ini file cadangan kuesioner (.json).");return}
 if(!confirm("Buka "+L2.length+" wawancara dari file ini? Data di perangkat ini akan diganti."))return;S={list:L2,cur:null,view:"home"};save();render();window.scrollTo(0,0)};rd.readAsText(f)}
-function exportCsv(){var h=["ID","Tanggal","Pewawancara","Jenis wawancara","Setuju","Status"],col=[];
-Q.forEach(function(q,i){var k="Q"+q[0];if(q[1]=="c"){h.push(k,k+"_teks");col.push([i,"c"])}else{h.push(k);col.push([i,"t"])}
-if(i==I_5){}if(i==I_6){h.push("Q6a_kapan_terakhir","Q6b_untuk_apa","Q6c_mengapa_belum");col.push([i,"x"])}if(q[5]){h.push(k+"_alasan");col.push([i,"w"])}});
-var qq=function(x){x=String(x==null?"":x);return /[;"\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x},rows=[h];
-S.list.slice().reverse().forEach(function(r){var row=[r.id,r.info.tgl,r.info.enum,r.info.jenis,r.setuju,r.done?"Selesai":"Draft"];
-Q.forEach(function(q,i){var a=r.a[i]||{};if(q[1]=="c"){row.push(a.v||"",a.v?OPT[q[4]][0][a.v-1]:"")}else row.push(a.v==null?"":a.v);
-if(i==I_6)row.push(a.x1||"",a.x2||"",a.x3||"");if(q[5])row.push(a.w||"")});rows.push(row)});
+function cols(){var h=["ID","Tanggal","Pewawancara","Jenis wawancara","Setuju","Status"];Q.forEach(function(q,i){var k="Q"+q[0];if(q[1]=="c")h.push(k,k+"_teks");else h.push(k);if(i==I_6)h.push("Q6a_kapan_terakhir","Q6b_untuk_apa","Q6c_mengapa_belum");if(q[5])h.push(k+"_alasan")});return h}
+function vals(r,typed){var row=[r.id,r.info.tgl,r.info.enum,r.info.jenis,r.setuju,r.done?"Selesai":"Draft"];Q.forEach(function(q,i){var a=r.a[i]||{};
+if(q[1]=="c")row.push(a.v||"",a.v?OPT[q[4]][0][a.v-1]:"");else if(q[1]=="n"&&typed&&a.v!==undefined&&String(a.v).trim()!==""&&isFinite(+a.v))row.push(+a.v);else row.push(a.v==null?"":a.v);
+if(i==I_6)row.push(a.x1||"",a.x2||"",a.x3||"");if(q[5])row.push(a.w||"")});return row}
+function exportCsv(){var qq=function(x){x=String(x==null?"":x);return /[;"\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x},rows=[cols()];
+S.list.slice().reverse().forEach(function(r){rows.push(vals(r,false))});
 dl("Kuesioner-IN-OUT-AcehJaya-"+today()+".csv","\ufeff"+rows.map(function(r){return r.map(qq).join(";")}).join("\r\n"),"text/csv;charset=utf-8")}
 /* ===== TAMPILAN ===== */
 function slide(tag,txt,labs,a,i){return '<div class="sl"><span class="tag">'+tag+'</span><h2>'+txt+'</h2>'+(labs?'<div role="radiogroup" aria-label="Pilihan jawaban">'+labs.map(function(l,j){return '<button type="button" role="radio" aria-checked="'+(a.v==j+1)+'" class="op'+(a.v==j+1?' on':'')+'" data-k="'+(j+1)+'" onclick="pick('+i+','+(j+1)+')"><b>'+(j+1)+'</b><span>'+l+'</span></button>'}).join("")+'</div>':'')+'</div>'}
@@ -286,11 +286,12 @@ if(q[5])h+='<label class="f" style="margin-top:12px">'+q[5]+'<textarea oninput="
 return h+'</section>'}
 function render(){var h="",r=cur();stopv();sub.textContent="Aceh Jaya";pg.style.width="0";
 if(S.view=="home"||!r){
-var rows=S.list.map(function(x){var g=prog(x),st=x.done?'<span class="bd" style="background:#2e8b57">Selesai</span>':(x.setuju=="Tidak"?'<span class="bd" style="background:#b42318">Menolak</span>':'<span class="bd" style="background:#e67e22">Draft '+g.d+'/'+g.t+'</span>'),gr=x.a[I_GRP]&&x.a[I_GRP].v?OPT.io[0][x.a[I_GRP].v-1]:"-";
-return '<div class="iv"><div><b>'+esc(nm(x))+'</b><small>'+esc(((x.a[0]||{}).v||"-")+" · "+gr+" · "+(x.info.jenis||"-")+" · "+x.info.tgl)+'</small></div>'+st+'<div class="ia"><button type="button" class="say" onclick="openRec(\''+x.id+'\')">'+(x.done?'Lihat':'Buka')+'</button><button type="button" class="say" onclick="delRec(\''+x.id+'\')">Hapus</button></div></div>'}).join("");
+var rows=S.list.map(function(x){var g=prog(x),sy=(syncOn()&&x.done)?syncBadge(x):"",st=x.done?'<span class="bd" style="background:#2e8b57">Selesai</span>':(x.setuju=="Tidak"?'<span class="bd" style="background:#b42318">Menolak</span>':'<span class="bd" style="background:#e67e22">Draft '+g.d+'/'+g.t+'</span>'),gr=x.a[I_GRP]&&x.a[I_GRP].v?OPT.io[0][x.a[I_GRP].v-1]:"-";
+return '<div class="iv"><div><b>'+esc(nm(x))+'</b><small>'+esc(((x.a[0]||{}).v||"-")+" · "+gr+" · "+(x.info.jenis||"-")+" · "+x.info.tgl)+'</small></div><div class="bds">'+st+sy+'</div><div class="ia"><button type="button" class="say" onclick="openRec(\''+x.id+'\')">'+(x.done?'Lihat':'Buka')+'</button><button type="button" class="say" onclick="delRec(\''+x.id+'\')">Hapus</button></div></div>'}).join("");
 h='<section class="card"><div class="hl"><img class="lg" src="'+LOGO+'" alt="KUL" onerror="lgf(this)"><div><h1 style="margin:0">Kuesioner IN-OUT Aceh Jaya</h1></div></div><p class="lead">Wawancara nelayan tentang pendapat dan sikap pada uji coba pendekatan berbasis kompensasi untuk konservasi yee martil dan baji. '+NQ+' pertanyaan dalam satu halaman yang bisa digulir.</p><div class="act"><button class="btn" onclick="newRec()">Wawancara baru</button></div></section>'
 +'<section class="card"><h3 class="sec">Wawancara di perangkat ini ('+S.list.length+')</h3>'+(rows||'<p class="note">Belum ada wawancara. Tekan "Wawancara baru" untuk memulai.</p>')+'</section>'
 +'<section class="card"><h3 class="sec">Data</h3><p class="note" style="margin-top:0">Isian tersimpan otomatis di perangkat ini. Unduh cadangan untuk berjaga-jaga. File berisi nama responden; simpan dengan aman.</p><div class="act"><button type="button" class="btn g" onclick="exportJson()">Unduh cadangan (JSON)</button><button type="button" class="btn g" onclick="exportCsv()">Unduh semua (CSV)</button></div><div class="act"><label class="btn g fb">Buka data dari file cadangan<input class="fi" type="file" accept=".json,application/json" onchange="importJson(this)"></label></div></section>'
++syncCard()
 +'<section class="card"><h3 class="sec">Mode offline</h3><div id="offst"></div></section>';
 }else if(S.view=="prep"){
 sub.textContent="Persiapan wawancara";
@@ -310,10 +311,41 @@ h+='<section class="card"><h2 id="cnt2" style="font-size:1rem"></h2><div class="
 }else{
 var g=prog(r);sub.textContent="Wawancara selesai";pg.style.width="100%";
 h='<section class="card"><span class="stage">Selesai</span><h1>Terima kasih atas partisipasi Anda!</h1><div class="chips"><div class="chip"><b>'+esc(nm(r))+'</b><small>Responden</small></div><div class="chip"><b>'+(r.a[I_GRP]&&r.a[I_GRP].v?OPT.io[0][r.a[I_GRP].v-1]:"-")+'</b><small>Kelompok</small></div><div class="chip"><b>'+esc(r.info.jenis)+'</b><small>Jenis wawancara</small></div><div class="chip"><b>'+g.d+'/'+g.t+'</b><small>Pertanyaan wajib terjawab</small></div></div>'
-+'<p class="ok" style="margin-top:12px">Jawaban tersimpan di perangkat ini. Unduh cadangan atau CSV untuk menyimpan salinannya.</p>'
-+'<div class="act"><button class="btn" onclick="newRec()">Wawancara baru</button></div><div class="act"><button type="button" class="btn g" onclick="exportJson()">Unduh cadangan (JSON)</button><button type="button" class="btn g" onclick="exportCsv()">Unduh semua (CSV)</button></div><div class="act"><button class="btn g" onclick="view(\'form\')">Ubah jawaban</button><button class="btn g" onclick="view(\'home\')">Beranda</button></div></section>';
++'<p class="ok" style="margin-top:12px">Jawaban tersimpan di perangkat ini. Unduh cadangan atau CSV untuk menyimpan salinannya.</p><div id="syncdone" style="margin-top:10px">'+doneSync(r)+'</div>'
++'<div class="act"><button class="btn" onclick="newRec()">Wawancara baru</button></div><div class="act"><button type="button" class="btn g" onclick="exportJson()">Unduh cadangan (JSON)</button><button type="button" class="btn g" onclick="exportCsv()">Unduh semua (CSV)</button></div><div class="act"><button class="btn g" onclick="reopen()">Ubah jawaban</button><button class="btn g" onclick="view(\'home\')">Beranda</button></div></section>';
 }
 app.innerHTML=h;upd();offUi()}
+
+/* ===== SINKRON KE DRIVE KOORDINATOR (Google Apps Script -> Google Sheet) ===== */
+var SYNC={url:"",https://script.google.com/macros/s/AKfycbx-oGtz1ysZuvHAkOAvek0SwdvPxZuPbHvrkcmmcwiFEyBe26lGg1LiwoSTOlTH1QFmsA/exec:""}; /* boleh diisi di sini; atau isi lewat kartu "Sinkron ke Drive" di beranda */
+function sc(){var o={};try{o=JSON.parse(localStorage.getItem("inout_sync")||"{}")}catch(e){}return{url:String(o.url||SYNC.url||"").trim(),key:String(o.key||SYNC.key||"").trim()}}
+function syncOn(){var c=sc();return /^(https:\/\/|http:\/\/localhost)/.test(c.url)&&c.key!==""}
+function byId(id){for(var i=0;i<S.list.length;i++)if(S.list[i].id==id)return S.list[i];return null}
+function rowObj(r){var h=cols(),v=vals(r,true),o={};h.forEach(function(n,i){o[n]=v[i]});return o}
+function sendOne(r){var c=sc(),b=JSON.stringify({key:c.key,data:rowObj(r)}),hd={"Content-Type":"text/plain;charset=utf-8"};
+return fetch(c.url,{method:"POST",headers:hd,body:b,redirect:"follow"}).then(function(x){return x.json()}).then(function(j){r.sync=j&&j.ok?{st:"ok",t:Date.now()}:{st:"err",err:(j&&j.error)||"ditolak",t:Date.now()}}).catch(function(){
+if(navigator.onLine===false){r.sync={st:"pending",err:"offline"};return}
+return fetch(c.url,{method:"POST",mode:"no-cors",headers:hd,body:b}).then(function(){r.sync={st:"sent",t:Date.now()}}).catch(function(){r.sync={st:"pending",err:"gagal terhubung"}})})}
+var busy=false;
+function syncAll(manual){if(busy||!syncOn()||navigator.onLine===false)return;
+var q=S.list.filter(function(r){return r.done&&(!r.sync||r.sync.st=="pending"||(manual&&(r.sync.st=="err"||r.sync.st=="sent")))});
+if(!q.length){syncUi();return}busy=true;syncUi(true);
+(function next(i){if(i>=q.length){busy=false;save();syncUi();return}sendOne(q[i]).then(function(){save();syncUi(true);next(i+1)})})(0)}
+function syncBadge(r){var s=r.sync||{st:"pending"},m={ok:["#2e8b57","Di Drive"],sent:["#1f6fb5","Terkirim"],pending:["#e67e22","Menunggu kirim"],err:["#b42318","Gagal: "+(s.err||"")]}[s.st]||["#e67e22","Menunggu kirim"];return '<span class="bd" data-sy="'+r.id+'" style="background:'+m[0]+'">'+esc(m[1])+'</span>'}
+function syncText(){if(!syncOn())return '<p class="note" style="margin:0">Belum diatur. Isi alamat dan kode di Pengaturan agar jawaban otomatis masuk ke Drive koordinator setiap wawancara selesai.</p>';
+var d=S.list.filter(function(r){return r.done}),n=function(s){return d.filter(function(r){return (r.sync||{st:"pending"}).st==s}).length},err=d.filter(function(r){return r.sync&&r.sync.st=="err"})[0];
+return '<p class="'+(n("pending")||n("err")?'skip':'ok')+'" style="margin:0">'+n("ok")+' tersimpan di Drive'+(n("sent")?' · '+n("sent")+' terkirim (belum terkonfirmasi)':'')+' · '+n("pending")+' menunggu kirim'+(n("err")?' · '+n("err")+' gagal ('+esc(err.sync.err)+')':'')+(busy?' · mengirim…':'')+'</p>'}
+function doneSync(r){if(!syncOn())return '<p class="note" style="margin:0">Sinkron ke Drive belum diatur (lihat beranda).</p>';var s=(r.sync||{st:"pending"}).st;
+return s=="ok"?'<p class="ok">Tersimpan di Drive koordinator.</p>':s=="sent"?'<p class="ok">Terkirim ke Drive koordinator (belum terkonfirmasi).</p>':s=="err"?'<p class="skip">Gagal dikirim: '+esc(r.sync.err)+'. Periksa pengaturan sinkron di beranda.</p>':'<p class="skip">'+(busy?'Mengirim ke Drive…':'Belum terkirim: akan dikirim otomatis saat ada sinyal.')+'</p>'}
+function syncUi(){var e=document.getElementById("syncst");if(e)e.innerHTML=syncText();var d=document.getElementById("syncdone"),r=cur();if(d&&r)d.innerHTML=doneSync(r);
+[].forEach.call(document.querySelectorAll("[data-sy]"),function(b){var x=byId(b.getAttribute("data-sy"));if(x)b.outerHTML=syncBadge(x)})}
+function syncCard(){var c=sc();return '<section class="card"><h3 class="sec">Sinkron ke Drive koordinator</h3><div id="syncst">'+syncText()+'</div><p class="hint" id="syncmsg" style="text-align:left"></p><div class="act"><button type="button" class="btn" onclick="syncAll(true)">Kirim sekarang</button></div><details style="margin-top:10px"><summary>Pengaturan</summary><label class="f" style="margin-top:8px">Alamat Apps Script (berakhiran /exec)<input type="text" id="sy_url" value="'+esc(c.url)+'" autocomplete="off"></label><label class="f">Kode rahasia<input type="text" id="sy_key" value="'+esc(c.key)+'" autocomplete="off"></label><div class="act"><button type="button" class="btn g" onclick="saveSync()">Simpan</button><button type="button" class="btn g" onclick="testSync()">Tes koneksi</button></div></details></section>'}
+function saveSync(){try{localStorage.setItem("inout_sync",JSON.stringify({url:document.getElementById("sy_url").value.trim(),key:document.getElementById("sy_key").value.trim()}))}catch(e){}syncUi();msg(syncOn()?"Pengaturan disimpan.":"Alamat atau kode belum benar.");syncAll()}
+function msg(t){var m=document.getElementById("syncmsg");if(m)m.textContent=t}
+function testSync(){saveSync();var c=sc();if(!syncOn())return;msg("Menguji koneksi…");
+fetch(c.url+(c.url.indexOf("?")>-1?"&":"?")+"ping=1&key="+encodeURIComponent(c.key)).then(function(x){return x.json()}).then(function(j){msg(j&&j.ok?"Tersambung. Ada "+j.baris+" baris data di Drive.":"Terhubung, tetapi kode rahasia salah.")}).catch(function(){msg("Tidak dapat memastikan koneksi. Periksa alamat, pengaturan akses (Siapa saja), dan sinyal.")})}
+function reopen(){var r=cur();r.done=false;save();view("form")}
+window.addEventListener("online",function(){syncAll()});setInterval(function(){syncAll()},60000);setTimeout(function(){syncAll()},1500);
 
 /* ===== MODE OFFLINE ===== */
 var dp=null,swOk=false;
