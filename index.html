@@ -131,6 +131,8 @@ input[type=number]{width:100%;margin-top:5px;font:inherit;font-size:16px;padding
 .sub2{margin:10px 0 4px;font-weight:700;font-size:.85rem;color:var(--navy)}
 .ok{background:rgba(46,139,87,.14);border-left:4px solid #2e8b57;border-radius:12px;padding:8px 12px;font-size:.85rem}
 .bds{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.fotoimg{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:18px;background:rgba(11,42,91,.06);margin-top:10px}
+.fotoph{display:grid;place-items:center;height:150px;border:2px dashed rgba(11,42,91,.25);border-radius:18px;color:var(--mute);margin-top:10px}
 </style>
 <script>
 window.addEventListener("error",function(e){if(!e.message||(e.message==="Script error."&&!e.filename))return;var cfg=/config\.js/.test(e.filename||""),m=document.getElementById("fatal");
@@ -165,8 +167,8 @@ var Q=[
 ["1","t","Nama Lhok","Apa nama lhok Bapak?","","",1],
 ["2","t","Nama Lengkap nelayan","Siapa nama lengkap Bapak?","","",1],
 ["3","t","Nama kapal tempat Anda bekerja","Apa nama kapal tempat Bapak bekerja?","","",0],
-["4","c","Nelayan berada di kelompok ‘IN’ atau ‘OUT’ selama tiga bulan terakhir?","Tiga bulan terakhir ini, Bapak ada di kelompok IN atau OUT?","io","",1],
-["5","c","[Jika Kelompok OUT/wawancara BEFORE pertanyaan ini dapat dilewati] Pertama, secara umum, bagaimana perasaan Anda tentang uji coba pendekatan berbasis kompensasi? Itu baik atau buruk? Silakan menjelaskan jawaban Anda","Secara umum, bagaimana perasaan Bapak tentang uji coba pemberian uang kompensasi ini? Baik atau buruk? Tolong ceritakan alasannya. (Boleh dilewati kalau kelompok OUT atau wawancara BEFORE.)","b","Ceritakan alasan Bapak",1],
+["4","c","Nelayan berada di kelompok ‘IN’ atau ‘OUT’ selama enam bulan terakhir?","Enam bulan terakhir ini, Bapak ada di kelompok IN atau OUT?","io","",1],
+["5","c","[Jika Kelompok OUT/wawancara BEFORE pertanyaan ini dapat dilewati] Pertama, secara umum, bagaimana perasaan Anda tentang uji coba pendekatan berbasis kompensasi? Itu baik atau buruk? Silakan menjelaskan jawaban Anda","Secara umum, bagaimana perasaan Bapak tentang uji coba pemberian uang kompensasi ini? Baik atau buruk? Tolong ceritakan alasannya. (Boleh dilewati kalau wawancara BEFORE.)","b","Ceritakan alasan Bapak",1],
 ["6","c","Bapak sudah menerima uang kompensasi sementara uji coba?","Selama uji coba, apakah Bapak sudah menerima uang kompensasi?","yt","",1],
 ["7","l","Mengapa bapak ingin berpartisipasi [atau tidak ingin, jika belum menerima kompensasi] di dalam uji coba?","Mengapa Bapak mau ikut uji coba ini? (Kalau belum menerima kompensasi: mengapa Bapak tidak mau ikut?)","","",0],
 ["8","c","Secara umum, bagaimana kehidupan Anda selama beberapa tahun terakhir ini?","Secara umum, bagaimana hidup Bapak beberapa tahun terakhir ini?","b","",1],
@@ -234,9 +236,14 @@ function sayScript(){var c=document.querySelector(".car"),k=Math.round(c.scrollL
 function sl(b,i){var c=b.closest(".card").querySelector(".car");c.scrollTo({left:i*c.clientWidth,behavior:"smooth"})}
 function cscroll(c){var i=Math.round(c.scrollLeft/c.clientWidth);[].forEach.call(c.closest(".card").querySelectorAll(".dots button"),function(b,j){b.classList.toggle("on",j==i)})}
 /* ===== LOGIKA ===== */
-function skip5(r){return (r.a[I_GRP]&&r.a[I_GRP].v==2)||r.info.jenis=="BEFORE"}
+function isOut(r){return !!(r.a[I_GRP]&&r.a[I_GRP].v==2)}
+function hid(i,r){return isOut(r)&&((i>=4&&i<=19)||(i>=25&&i<=36))} /* OUT: lewati Q5-Q20 dan Q25-Q36 */
+function skip5(r){return r.info.jenis=="BEFORE"}
+function secName(i){var n="";SEC.forEach(function(s){if(s[0]<=i)n=s[1]});return n}
+function applyOut(){var r=cur();for(var i=0;i<NQ;i++){var e=document.getElementById("q"+i);if(e)e.hidden=hid(i,r)}
+[].forEach.call(document.querySelectorAll(".sh"),function(h){var a=+h.getAttribute("data-a"),b=+h.getAttribute("data-b"),v=false;for(var i=a;i<=b;i++)if(!hid(i,r))v=true;h.hidden=!v});var n=document.getElementById("outnote");if(n)n.hidden=!isOut(r)}
 function skipB(r){return !!(r.a[I_21]&&r.a[I_21].v==2)}
-function isReq(i,r){var q=Q[i];if(i==I_5&&skip5(r))return false;if(BUBU_SKIP.indexOf(i)>-1&&skipB(r))return false;return q[6]==1}
+function isReq(i,r){var q=Q[i];if(hid(i,r))return false;if(i==I_5&&skip5(r))return false;if(BUBU_SKIP.indexOf(i)>-1&&skipB(r))return false;return q[6]==1}
 function ans(i,r){var a=r.a[i];if(!a)return false;return Q[i][1]=="c"?a.v>0:String(a.v||"").trim()!==""}
 function prog(r){var t=0,d=0;for(var i=0;i<NQ;i++)if(isReq(i,r)){t++;if(ans(i,r))d++}return{t:t,d:d}}
 function nm(r){var a=r.a[1];return a&&String(a.v||"").trim()?a.v:"Tanpa nama"}
@@ -244,20 +251,20 @@ function nm(r){var a=r.a[1];return a&&String(a.v||"").trim()?a.v:"Tanpa nama"}
 function view(v,id){sfx();S.view=v;if(id)S.cur=id;save();render();window.scrollTo(0,0);stopv()}
 function newRec(){var r={id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),info:{enum:"",tgl:today(),jenis:""},setuju:"",a:{},done:false};S.list.unshift(r);view("prep",r.id)}
 function openRec(id){S.cur=id;var r=cur();view(r.done?"done":(r.setuju=="Ya"?"form":"prep"),id)}
-function delRec(id){if(confirm("Hapus wawancara ini? Unduh cadangan dulu jika data masih dibutuhkan.")){S.list=S.list.filter(function(r){return r.id!=id});save();render()}}
+function delRec(id){if(confirm("Hapus wawancara ini? Unduh cadangan dulu jika data masih dibutuhkan.")){fdel(id);S.list=S.list.filter(function(r){return r.id!=id});save();render()}}
 function setInfo(k,v){cur().info[k]=v;save();chk()}
 function setJenis(v){cur().info.jenis=v;save();render()}
 function setSetuju(v){cur().setuju=v;save();render()}
 function chk(){var r=cur(),b=document.getElementById("st");if(b)b.disabled=!(r.info.enum.trim()&&r.info.jenis&&r.setuju=="Ya")}
 function pick(i,v){var r=cur();A(i).v=v;save();sfx();[].forEach.call(document.querySelectorAll("#q"+i+" .op"),function(b){var on=b.getAttribute("data-k")==v;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});
-if(i==I_GRP){var s=document.getElementById("skip5");if(s)s.hidden=!skip5(r)}
+if(i==I_GRP){var s=document.getElementById("skip5");if(s)s.hidden=!skip5(r);applyOut()}
 if(i==I_21)[].forEach.call(document.querySelectorAll(".skipb"),function(e){e.hidden=!skipB(r)})
 if(i==I_6){document.getElementById("q6y").hidden=v!=1;document.getElementById("q6n").hidden=v!=2}
 upd()}
 function setV(i,v){A(i).v=v;save();upd()}
 function setX(i,f,v){A(i)[f]=v;save()}
 function jump(){var r=cur();for(var i=0;i<NQ;i++)if(isReq(i,r)&&!ans(i,r)){document.getElementById("q"+i).scrollIntoView({behavior:"smooth",block:"start"});return}}
-function finish(){var r=cur();r.done=true;r.sync={st:"pending"};save();view("done");syncAll()}
+function finish(){var r=cur();if(!r.foto){view("foto");return}r.done=true;r.sync={st:"pending"};save();view("done");syncAll()}
 function upd(){var r=cur(),p=document.getElementById("nx");if(S.view!="form"||!r)return;var g=prog(r);pg.style.width=(g.t?g.d/g.t*100:0)+"%";sub.textContent=g.d+" dari "+g.t+" wajib terjawab";
 var c=document.getElementById("cnt2");if(c)c.textContent=g.d<g.t?(g.t-g.d)+" pertanyaan wajib belum dijawab.":"Semua pertanyaan wajib sudah dijawab.";if(p)p.disabled=g.d<g.t;
 [].forEach.call(document.querySelectorAll(".jmp"),function(j){j.hidden=!(g.d>0&&g.d<g.t)})}
@@ -266,7 +273,7 @@ function dl(name,text,type){var b=new Blob([text],{type:type}),u=URL.createObjec
 function exportJson(){dl("Kuesioner-IN-OUT-AcehJaya-"+today()+".json",JSON.stringify({app:"INOUT-AcehJaya",versi:1,disimpan:new Date().toISOString(),data:S.list},null,1),"application/json")}
 function importJson(inp){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){inp.value="";var L2=[];
 try{var o=JSON.parse(rd.result),d=o&&o.data?o.data:o;if(!Array.isArray(d))throw 0;
-d.forEach(function(x){if(!x||typeof x!="object"||typeof x.a!="object"||!x.a)throw 0;var r={id:String(x.id||"r"+Math.random().toString(36).slice(2,8)).replace(/[^A-Za-z0-9_\-]/g,""),info:{enum:String((x.info||{}).enum||""),tgl:String((x.info||{}).tgl||today()),jenis:(x.info||{}).jenis=="BEFORE"||(x.info||{}).jenis=="AFTER"?x.info.jenis:""},setuju:x.setuju=="Ya"||x.setuju=="Tidak"?x.setuju:"",done:!!x.done,a:{}};
+d.forEach(function(x){if(!x||typeof x!="object"||typeof x.a!="object"||!x.a)throw 0;var r={id:String(x.id||"r"+Math.random().toString(36).slice(2,8)).replace(/[^A-Za-z0-9_\-]/g,""),info:{enum:String((x.info||{}).enum||""),tgl:String((x.info||{}).tgl||today()),jenis:(x.info||{}).jenis=="BEFORE"||(x.info||{}).jenis=="AFTER"?x.info.jenis:""},setuju:x.setuju=="Ya"||x.setuju=="Tidak"?x.setuju:"",done:!!x.done,a:{}};if(x.foto&&x.foto.st=="tolak")r.foto={st:"tolak"};
 Object.keys(x.a).forEach(function(k){var i=+k;if(!(i>=0&&i<NQ))return;var y=x.a[k]||{},q=Q[i],e={};if(q[1]=="c"){var n=Math.round(+y.v);if(n>=1&&n<=OPT[q[4]][0].length)e.v=n}else if(y.v!=null)e.v=String(y.v);["w","x1","x2","x3"].forEach(function(f){if(y[f]!=null)e[f]=String(y[f])});r.a[i]=e});L2.push(r)})}catch(e){alert("File tidak dapat dibuka. Pastikan ini file cadangan kuesioner (.json).");return}
 if(!confirm("Buka "+L2.length+" wawancara dari file ini? Data di perangkat ini akan diganti."))return;S={list:L2,cur:null,view:"home"};save();render();window.scrollTo(0,0)};rd.readAsText(f)}
 /* Judul kolom di Google Sheet dan CSV: [nama ringkas, nama kolom alasan (bila ada)] urut sama dengan Q */
@@ -282,8 +289,8 @@ var LBL=[["Nama Lhok"],["Nama lengkap nelayan"],["Nama kapal"],["Kelompok (IN/OU
 ["Kebanyakan nelayan bawa pulang yee martil","Alasan nelayan bawa pulang yee martil"],["Kebanyakan nelayan lepas yee martil","Alasan nelayan lepas yee martil"],["Kebanyakan nelayan bawa pulang yee baji","Alasan nelayan bawa pulang yee baji"],["Kebanyakan nelayan lepas yee baji","Alasan nelayan lepas yee baji"],
 ["Daerah asal"],["Suku"],["Desa tempat tinggal"],["Umur (tahun)"],["Pendidikan terakhir"],["Kedudukan di kapal"],["Pengaruh pada keputusan di kapal"],["Siapa paling berpengaruh di kapal"],["Lama jadi nelayan (tahun)"],["Status perkawinan"],["Jumlah anak"],["Pendapatan bulanan (Rp)"],["Komentar atau masukan"]];
 var X6=["Kapan terakhir menerima kompensasi","Untuk apa uang kompensasi dipakai","Mengapa belum menerima kompensasi"],KD=" [kode]";
-function cols(){var h=["Tanggal wawancara","Pewawancara","Jenis wawancara","Responden setuju","Status"];Q.forEach(function(q,i){var l=LBL[i][0];if(q[1]=="c")h.push(l,l+KD);else h.push(l);if(i==I_6)h.push(X6[0],X6[1],X6[2]);if(q[5])h.push(LBL[i][1])});h.push("ID");return h}
-function vals(r,typed){var row=[r.info.tgl,r.info.enum,r.info.jenis,r.setuju,r.done?"Selesai":"Draft"];Q.forEach(function(q,i){var a=r.a[i]||{};
+function cols(){var h=["Tanggal wawancara","Pewawancara","Jenis wawancara","Responden setuju","Status","Status foto"];Q.forEach(function(q,i){var l=LBL[i][0];if(q[1]=="c")h.push(l,l+KD);else h.push(l);if(i==I_6)h.push(X6[0],X6[1],X6[2]);if(q[5])h.push(LBL[i][1])});h.push("ID");return h}
+function vals(r,typed){var row=[r.info.tgl,r.info.enum,r.info.jenis,r.setuju,r.done?"Selesai":"Draft",fotoTxt(r)];Q.forEach(function(q,i){var a=hid(i,r)?{}:(r.a[i]||{});
 if(q[1]=="c")row.push(a.v?OPT[q[4]][0][a.v-1]:"",a.v||"");else if(q[1]=="n"&&typed&&a.v!==undefined&&String(a.v).trim()!==""&&isFinite(+a.v))row.push(+a.v);else row.push(a.v==null?"":a.v);
 if(i==I_6)row.push(a.x1||"",a.x2||"",a.x3||"");if(q[5])row.push(a.w||"")});row.push(r.id);return row}
 function exportCsv(){var qq=function(x){x=String(x==null?"":x);return /[;"\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x},rows=[cols()];
@@ -292,8 +299,9 @@ dl("Kuesioner-IN-OUT-AcehJaya-"+today()+".csv","\ufeff"+rows.map(function(r){ret
 /* ===== TAMPILAN ===== */
 function slide(tag,txt,labs,a,i){return '<div class="sl"><span class="tag">'+tag+'</span><h2>'+txt+'</h2>'+(labs?'<div role="radiogroup" aria-label="Pilihan jawaban">'+labs.map(function(l,j){return '<button type="button" role="radio" aria-checked="'+(a.v==j+1)+'" class="op'+(a.v==j+1?' on':'')+'" data-k="'+(j+1)+'" onclick="pick('+i+','+(j+1)+')"><b>'+(j+1)+'</b><span>'+l+'</span></button>'}).join("")+'</div>':'')+'</div>'}
 function carousel(s1,s2){return '<div class="car" onscroll="cscroll(this)">'+s1+s2+'</div><div class="dots"><button type="button" class="on" aria-label="Versi mudah" onclick="sl(this,0)"></button><button type="button" aria-label="Versi resmi" onclick="sl(this,1)"></button></div>'}
-function qcard(i,r){var q=Q[i],a=r.a[i]||{},o=q[4]?OPT[q[4]]:null,h='<section class="card q" id="q'+i+'"><div class="qh"><div><p class="meta">Pertanyaan '+q[0]+(q[6]==1?'':' · boleh dikosongkan')+'</p><p class="cnt">'+(i+1)+' dari '+NQ+'</p></div><button type="button" class="say" onclick="say('+i+')">Bacakan</button></div>';
-if(i==I_5)h+='<p class="skip" id="skip5"'+(skip5(r)?'':' hidden')+'>Boleh dilewati (kelompok OUT atau wawancara BEFORE).</p>';
+function qcard(i,r){var q=Q[i],a=r.a[i]||{},o=q[4]?OPT[q[4]]:null,h='<section class="card q" id="q'+i+'"'+(hid(i,r)?' hidden':'')+'><div class="qh"><div><p class="meta">Pertanyaan '+q[0]+(q[6]==1?'':' · boleh dikosongkan')+'</p><p class="cnt">'+secName(i)+'</p></div><button type="button" class="say" onclick="say('+i+')">Bacakan</button></div>';
+if(i==I_5)h+='<p class="skip" id="skip5"'+(skip5(r)?'':' hidden')+'>Boleh dilewati (wawancara BEFORE).</p>';
+if(i==I_GRP)h+='<p class="skip" id="outnote"'+(isOut(r)?'':' hidden')+'>Kelompok OUT: pertanyaan 5–20 dan 25–36 dilewati. Lanjutkan ke pertanyaan 21–24, lalu 37 sampai akhir.</p>';
 if(BUBU_SKIP.indexOf(i)>-1)h+='<p class="skip skipb"'+(skipB(r)?'':' hidden')+'>Boleh dilewati kalau Bapak belum pernah memakai bubu (jawaban Q21 = Belum).</p>';
 h+=carousel(slide("Versi mudah",q[3],o?o[1]:null,a,i),slide("Versi resmi",q[2],o?o[0]:null,a,i));
 if(i==0)h+='<p class="hint">Geser kartu ke samping untuk melihat versi resmi. Jawaban tersambung di kedua versi.</p>';
@@ -326,16 +334,40 @@ h='<section class="card"><span class="stage">Persiapan</span><h1>Wawancara baru<
 +'<div class="act"><button class="btn g" onclick="view(\'home\')">Beranda</button><button class="btn" id="st" onclick="view(\'form\')"'+(r.info.enum.trim()&&r.info.jenis&&r.setuju=="Ya"?'':' disabled')+'>Mulai pertanyaan</button></div></section>';
 }else if(S.view=="form"){
 h='<section class="card"><span class="stage">'+esc(r.info.jenis)+'</span><h1>Kuesioner IN-OUT</h1><p class="lead">Gulir ke bawah untuk menjawab semua pertanyaan. Geser kartu ke samping untuk melihat versi resmi. Pilihan wajib dijawab; isian teks dan angka boleh dikosongkan bila responden tidak mau menjawab.</p><div class="act"><button type="button" class="btn g jmp" onclick="jump()" hidden>Lompat ke yang belum dijawab</button><button type="button" class="btn g" onclick="view(\'home\')">Beranda</button></div></section>';
-for(var i=0;i<NQ;i++){SEC.forEach(function(s){if(s[0]==i)h+='<h3 class="sh">'+s[1]+'</h3>'});h+=qcard(i,r)}
-h+='<section class="card"><h2 id="cnt2" style="font-size:1rem"></h2><div class="act"><button type="button" class="btn g jmp" onclick="jump()" hidden>Lompat ke yang belum dijawab</button></div><div class="act"><button class="btn g" onclick="view(\'prep\')">Kembali</button><button class="btn" id="nx" onclick="finish()" disabled>Selesai wawancara</button></div><p class="note" style="text-align:center">Terima kasih atas partisipasi Anda!</p></section>';
+for(var i=0;i<NQ;i++){SEC.forEach(function(s,k){if(s[0]==i){var b=(SEC[k+1]?SEC[k+1][0]:NQ)-1,v=false;for(var j=s[0];j<=b;j++)if(!hid(j,r))v=true;h+='<h3 class="sh" data-a="'+s[0]+'" data-b="'+b+'"'+(v?'':' hidden')+'>'+s[1]+'</h3>'}});h+=qcard(i,r)}
+h+='<section class="card"><h2 id="cnt2" style="font-size:1rem"></h2><div class="act"><button type="button" class="btn g jmp" onclick="jump()" hidden>Lompat ke yang belum dijawab</button></div><div class="act"><button class="btn g" onclick="view(\'prep\')">Kembali</button><button class="btn" id="nx" onclick="view(\'foto\')" disabled>Lanjut ke sesi foto</button></div><p class="note" style="text-align:center">Terima kasih atas partisipasi Anda!</p></section>';
+}else if(S.view=="foto"){
+sub.textContent="Sesi foto";pg.style.width="100%";var ft=r.foto||{};
+h='<section class="card"><span class="stage">Sesi foto</span><h1>Foto bersama responden</h1><p class="lead">Mohon izin responden, lalu ambil satu foto bersama pewawancara sebagai bukti wawancara. Pastikan wajah responden terlihat jelas.</p>'
++(ft.st=="ada"?'<img id="fotoimg" class="fotoimg" alt="Foto responden" hidden><p class="ok" style="margin:10px 0 0">Foto tersimpan di perangkat ('+Math.round(ft.bytes/1024)+' KB). Foto akan dikirim ke Drive koordinator.</p>':(ft.st=="tolak"?'<p class="skip">Responden tidak bersedia difoto. Wawancara tetap bisa diselesaikan.</p>':'<div class="fotoph">Belum ada foto</div>'))
++'<p class="hint" id="fmsg" style="text-align:left"></p>'
++'<div class="act"><label class="btn fb">'+(ft.st=="ada"?'Ulangi foto':'Ambil foto')+'<input class="fi" type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label></div>'
++'<div class="act"><label class="btn g fb">Pilih dari galeri<input class="fi" type="file" accept="image/*" onchange="onPhoto(this)"></label><button type="button" class="btn g" onclick="tolakFoto()">Tidak bersedia difoto</button></div>'
++'<div class="act"><button class="btn g" onclick="view(\'form\')">Kembali</button><button class="btn" id="fin" onclick="finish()"'+(ft.st?'':' disabled')+'>Selesai wawancara</button></div></section>';
 }else{
 var g=prog(r);sub.textContent="Wawancara selesai";pg.style.width="100%";
 h='<section class="card"><span class="stage">Selesai</span><h1>Terima kasih atas partisipasi Anda!</h1><div class="chips"><div class="chip"><b>'+esc(nm(r))+'</b><small>Responden</small></div><div class="chip"><b>'+(r.a[I_GRP]&&r.a[I_GRP].v?OPT.io[0][r.a[I_GRP].v-1]:"-")+'</b><small>Kelompok</small></div><div class="chip"><b>'+esc(r.info.jenis)+'</b><small>Jenis wawancara</small></div><div class="chip"><b>'+g.d+'/'+g.t+'</b><small>Pertanyaan wajib terjawab</small></div></div>'
-+'<p class="ok" style="margin-top:12px">Jawaban tersimpan di perangkat ini. Unduh cadangan atau CSV untuk menyimpan salinannya.</p><div id="syncdone" style="margin-top:10px">'+doneSync(r)+'</div>'
++'<p class="ok" style="margin-top:12px">Jawaban tersimpan di perangkat ini. Unduh cadangan atau CSV untuk menyimpan salinannya.</p><div id="syncdone" style="margin-top:10px">'+doneSync(r)+'</div>'+(r.foto&&r.foto.st=="ada"?'<img id="doneimg" class="fotoimg" alt="Foto responden" hidden><p class="hint" style="text-align:left"><a id="fdl" download="foto-wawancara.jpg" hidden>Simpan foto ke perangkat</a></p>':(r.foto&&r.foto.st=="tolak"?'<p class="note">Responden tidak bersedia difoto.</p>':''))
 +'<div class="act"><button class="btn" onclick="newRec()">Wawancara baru</button></div><div class="act"><button type="button" class="btn g" onclick="exportJson()">Unduh cadangan (JSON)</button><button type="button" class="btn g" onclick="exportCsv()">Unduh semua (CSV)</button></div><div class="act"><button class="btn g" onclick="reopen()">Ubah jawaban</button><button class="btn g" onclick="view(\'home\')">Beranda</button></div></section>';
 }
-app.innerHTML=h;upd();offUi()}
+app.innerHTML=h;upd();offUi();if(r&&r.foto&&r.foto.st=="ada"){if(S.view=="foto")showImg(r.id,"fotoimg");if(S.view=="done")showImg(r.id,"doneimg")}}
 
+/* ===== FOTO RESPONDEN (disimpan di memori foto HP, lalu diunggah ke Drive koordinator) ===== */
+var MEM={},DBP=null,fUrl=null;
+function idb(){if(DBP)return DBP;DBP=new Promise(function(res,rej){try{var q=indexedDB.open("inout_foto",1);q.onupgradeneeded=function(){q.result.createObjectStore("f")};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}});return DBP}
+function fput(id,b){MEM[id]=b;return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("f","readwrite");t.objectStore("f").put(b,id);t.oncomplete=res;t.onerror=function(){rej(t.error)}})}).catch(function(){})}
+function fget(id){return idb().then(function(d){return new Promise(function(res,rej){var q=d.transaction("f","readonly").objectStore("f").get(id);q.onsuccess=function(){res(q.result||MEM[id]||null)};q.onerror=function(){rej(q.error)}})}).catch(function(){return MEM[id]||null})}
+function fdel(id){delete MEM[id];return idb().then(function(d){return new Promise(function(res){var t=d.transaction("f","readwrite");t.objectStore("f").delete(id);t.oncomplete=res;t.onerror=res})}).catch(function(){})}
+function shrink(file){return (window.createImageBitmap?createImageBitmap(file):new Promise(function(res,rej){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){URL.revokeObjectURL(u);res(i)};i.onerror=rej;i.src=u})).then(function(img){
+var w=img.width,h=img.height,k=Math.min(1,1280/Math.max(w,h)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);if(img.close)img.close();
+return new Promise(function(res,rej){cv.toBlob(function(b){b?res(b):rej(new Error("gagal"))},"image/jpeg",.78)})})}
+function b64(blob){return new Promise(function(res,rej){var f=new FileReader();f.onload=function(){res(String(f.result).split(",")[1]||"")};f.onerror=rej;f.readAsDataURL(blob)})}
+function showImg(id,elId){var e=document.getElementById(elId);if(!e)return;fget(id).then(function(b){if(!b||!document.getElementById(elId))return;if(fUrl)URL.revokeObjectURL(fUrl);fUrl=URL.createObjectURL(b);e.src=fUrl;e.hidden=false;var a=document.getElementById("fdl");if(a){a.href=fUrl;a.hidden=false}})}
+function msgF(t){var m=document.getElementById("fmsg");if(m)m.textContent=t}
+function onPhoto(inp){var f=inp.files&&inp.files[0],r=cur();inp.value="";if(!f||!r)return;msgF("Memproses foto…");
+shrink(f).then(function(b){return fput(r.id,b).then(function(){r.foto={st:"ada",bytes:b.size,t:Date.now()};r.fsync={st:"pending"};save();render()})}).catch(function(){msgF("Foto tidak bisa diproses. Coba ambil ulang.")})}
+function tolakFoto(){var r=cur();if(!confirm("Catat bahwa responden tidak bersedia difoto?"))return;fdel(r.id);r.foto={st:"tolak",t:Date.now()};delete r.fsync;save();render()}
+function fotoTxt(r){return r.foto?(r.foto.st=="ada"?"Ada":"Responden menolak"):""}
 /* ===== SINKRON KE DRIVE KOORDINATOR (Google Apps Script -> Google Sheet) ===== */
 var SYNC=window.SYNC_CONFIG||{url:"",key:""}; /* diisi lewat berkas config.js, atau lewat kartu "Sinkron ke Drive" di beranda */
 function okUrl(u){return /^(https:\/\/|http:\/\/localhost)/.test(String(u||"").trim())}
@@ -358,16 +390,31 @@ return fetch(c.url,{method:"POST",headers:hd,body:b,redirect:"follow"}).then(fun
 if(navigator.onLine===false){r.sync={st:"pending",err:"offline"};return}
 return fetch(c.url,{method:"POST",mode:"no-cors",headers:hd,body:b}).then(function(){r.sync={st:"sent",t:Date.now()};return confirmSent(r,c,2)}).catch(function(){r.sync={st:"pending",err:"gagal terhubung"}})})}
 var busy=false;
+function agg(r){var a=r.sync||{st:"pending"},b=(r.foto&&r.foto.st=="ada")?(r.fsync||{st:"pending"}):null,all=b?[a,b]:[a],has=function(s){return all.some(function(x){return x.st==s})},e=all.filter(function(x){return x.st=="err"})[0];return{st:has("err")?"err":has("pending")?"pending":has("sent")?"sent":"ok",err:e&&e.err,a:a.st,f:b&&b.st}}
+function needRow(r,m){var s=r.sync;return !s||s.st=="pending"||(m&&(s.st=="err"||s.st=="sent"))}
+function needFoto(r,m){if(!(r.foto&&r.foto.st=="ada"))return false;var s=r.fsync;return !s||s.st=="pending"||(m&&(s.st=="err"||s.st=="sent"))}
+function sendPhoto(r){var c=sc();return fget(r.id).then(function(blob){if(!blob){r.fsync={st:"err",err:"foto hilang di perangkat"};return}
+return b64(blob).then(function(data){var body=JSON.stringify({key:c.key,foto:{id:r.id,tgl:r.info.tgl,lhok:String((r.a[0]||{}).v||""),nama:String((r.a[1]||{}).v||""),mime:"image/jpeg",data:data}}),hd={"Content-Type":"text/plain;charset=utf-8"};
+return fetch(c.url,{method:"POST",headers:hd,body:body,redirect:"follow"}).then(function(x){return x.json()}).then(function(j){r.fsync=j&&j.ok?{st:"ok",t:Date.now()}:{st:"err",err:(j&&j.error)||"ditolak",t:Date.now()}}).catch(function(){
+if(navigator.onLine===false){r.fsync={st:"pending",err:"offline"};return}
+return fetch(c.url,{method:"POST",mode:"no-cors",headers:hd,body:body}).then(function(){r.fsync={st:"sent",t:Date.now()};return confirmFoto(r,c,2)}).catch(function(){r.fsync={st:"pending",err:"gagal terhubung"}})})})}).catch(function(){})}
+function confirmFoto(r,c,n){return jsonp(c.url,"has="+encodeURIComponent(r.id)+"&foto=1&key="+encodeURIComponent(c.key)).then(function(j){
+if(j&&j.ok===false){r.fsync={st:"err",err:j.error||"ditolak",t:Date.now()};return}
+if(j&&j.ok&&j.foto){r.fsync={st:"ok",t:Date.now()};return}
+if(n>0)return new Promise(function(z){setTimeout(z,2500)}).then(function(){return confirmFoto(r,c,n-1)})}).catch(function(){})}
 function syncAll(manual){if(busy||!syncOn()||navigator.onLine===false)return;
-var q=S.list.filter(function(r){return r.done&&(!r.sync||r.sync.st=="pending"||(manual&&(r.sync.st=="err"||r.sync.st=="sent")))});
+var q=S.list.filter(function(r){return r.done&&(needRow(r,manual)||needFoto(r,manual))});
 if(!q.length){syncUi();return}busy=true;syncUi(true);
-(function next(i){if(i>=q.length){busy=false;save();syncUi();return}sendOne(q[i]).then(function(){save();syncUi(true);next(i+1)})})(0)}
-function syncBadge(r){var s=r.sync||{st:"pending"},m={ok:["#2e8b57","Di Drive"],sent:["#1f6fb5","Terkirim"],pending:["#e67e22","Menunggu kirim"],err:["#b42318","Gagal: "+(s.err||"")]}[s.st]||["#e67e22","Menunggu kirim"];return '<span class="bd" data-sy="'+r.id+'" style="background:'+m[0]+'">'+esc(m[1])+'</span>'}
-function syncText(){if(!syncOn()&&/^(https:\/\/|http:\/\/localhost)/.test(sc().url))return '<p class="skip" style="margin:0">Alamat sudah terisi, tetapi kode rahasia belum. Isi di Pengaturan (di bawah) atau di berkas config.js.</p>';if(!syncOn())return '<p class="note" style="margin:0">Belum diatur. Isi alamat dan kode di Pengaturan agar jawaban otomatis masuk ke Drive koordinator setiap wawancara selesai.'+(window.SYNC_CONFIG?'':' Pengaturan dari config.js tidak terbaca (berkas hilang atau salah penulisan).')+'</p>';
-var d=S.list.filter(function(r){return r.done}),n=function(s){return d.filter(function(r){return (r.sync||{st:"pending"}).st==s}).length},err=d.filter(function(r){return r.sync&&r.sync.st=="err"})[0];
-return '<p class="'+(n("pending")||n("err")?'skip':'ok')+'" style="margin:0">'+n("ok")+' tersimpan di Drive'+(n("sent")?' · '+n("sent")+' terkirim (belum terkonfirmasi)':'')+' · '+n("pending")+' menunggu kirim'+(n("err")?' · '+n("err")+' gagal ('+esc(err.sync.err)+')':'')+(busy?' · mengirim…':'')+'</p>'}
-function doneSync(r){if(!syncOn())return '<p class="note" style="margin:0">Sinkron ke Drive belum diatur (lihat beranda).</p>';var s=(r.sync||{st:"pending"}).st;
-return s=="ok"?'<p class="ok">Tersimpan di Drive koordinator.</p>':s=="sent"?'<p class="ok">Terkirim ke Drive koordinator (belum terkonfirmasi).</p>':s=="err"?'<p class="skip">Gagal dikirim: '+esc(r.sync.err)+'. Periksa pengaturan sinkron di beranda.</p>':'<p class="skip">'+(busy?'Mengirim ke Drive…':'Belum terkirim: akan dikirim otomatis saat ada sinyal.')+'</p>'}
+(function next(i){if(i>=q.length){busy=false;save();syncUi();return}var r=q[i];
+Promise.resolve(needRow(r,manual)?sendOne(r):0).then(function(){return needFoto(r,manual)&&(!r.sync||r.sync.st!="err")?sendPhoto(r):0}).then(function(){save();syncUi(true);next(i+1)})})(0)}
+function syncBadge(r){var g=agg(r),m={ok:["#2e8b57","Di Drive"],sent:["#1f6fb5","Terkirim"],pending:["#e67e22",(g.a=="ok"||g.a=="sent")&&g.f=="pending"?"Foto menunggu":"Menunggu kirim"],err:["#b42318","Gagal: "+(g.err||"")]}[g.st];return '<span class="bd" data-sy="'+r.id+'" style="background:'+m[0]+'">'+esc(m[1])+'</span>'}
+function syncText(){if(!syncOn()&&okUrl(sc().url))return '<p class="skip" style="margin:0">Alamat sudah terisi, tetapi kode rahasia belum. Isi di Pengaturan (di bawah) atau di berkas config.js.</p>';
+if(!syncOn())return '<p class="note" style="margin:0">Belum diatur. Isi alamat dan kode di Pengaturan agar jawaban dan foto otomatis masuk ke Drive koordinator setiap wawancara selesai.'+(window.SYNC_CONFIG?'':' Pengaturan dari config.js tidak terbaca (berkas hilang atau salah penulisan).')+'</p>';
+var d=S.list.filter(function(r){return r.done}),n=function(s){return d.filter(function(r){return agg(r).st==s}).length},err=d.filter(function(r){return agg(r).st=="err"})[0];
+return '<p class="'+(n("pending")||n("err")?'skip':'ok')+'" style="margin:0">'+n("ok")+' tersimpan di Drive'+(n("sent")?' · '+n("sent")+' terkirim (belum terkonfirmasi)':'')+' · '+n("pending")+' menunggu kirim'+(n("err")?' · '+n("err")+' gagal ('+esc(agg(err).err)+')':'')+(busy?' · mengirim…':'')+'</p>'}
+function doneSync(r){if(!syncOn())return '<p class="note" style="margin:0">Sinkron ke Drive belum diatur (lihat beranda).</p>';var g=agg(r),ft=r.foto&&r.foto.st=="ada",tx=function(s){return s=="ok"?"di Drive":s=="sent"?"terkirim (belum terkonfirmasi)":s=="pending"?"menunggu kirim":"gagal"};
+if(g.st=="err")return '<p class="skip">Gagal dikirim: '+esc(g.err)+'. Periksa pengaturan sinkron di beranda.</p>';
+return '<p class="'+(g.st=="ok"||g.st=="sent"?'ok':'skip')+'">Jawaban: '+tx(g.a)+(ft?' · Foto: '+tx(g.f):'')+'.'+(g.st=="pending"?(busy?' Mengirim…':' Akan dikirim otomatis saat ada sinyal.'):'')+'</p>'}
 function syncUi(){var e=document.getElementById("syncst");if(e)e.innerHTML=syncText();var y=document.getElementById("syid");if(y)y.innerHTML=syId();var d=document.getElementById("syncdone"),r=cur();if(d&&r)d.innerHTML=doneSync(r);
 [].forEach.call(document.querySelectorAll("[data-sy]"),function(b){var x=byId(b.getAttribute("data-sy"));if(x)b.outerHTML=syncBadge(x)})}
 function syncCard(){var c=sc();return '<section class="card"><h3 class="sec">Sinkron ke Drive koordinator</h3><div id="syncst">'+syncText()+'</div><p class="hint" id="syncmsg" style="text-align:left"></p><p class="hint" id="syid" style="text-align:left">'+syId()+'</p><div class="act"><button type="button" class="btn" onclick="syncAll(true)">Kirim sekarang</button></div><details style="margin-top:10px"><summary>Pengaturan</summary>'+(okUrl(SYNC.url)?'<p class="hint" style="text-align:left">Alamat dari config.js dipakai lebih dulu daripada isian di sini.</p>':'')+'<label class="f" style="margin-top:8px">Alamat Apps Script (berakhiran /exec)<input type="text" id="sy_url" value="'+esc(c.url)+'" autocomplete="off"></label><label class="f">Kode rahasia<input type="text" id="sy_key" value="'+esc(c.key)+'" autocomplete="off"></label><div class="act"><button type="button" class="btn g" onclick="saveSync()">Simpan</button><button type="button" class="btn g" onclick="testSync()">Tes koneksi</button></div></details></section>'}
